@@ -28,14 +28,25 @@ export function IncidentesSinQeVencidosWidget({
 
   return (
     <section className="space-y-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-body-strong dark:text-on-dark">
-        {t('dashboard:incidentesSinQeVencidos.title')}
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-body-strong dark:text-on-dark">
+          {t('dashboard:incidentesSinQeVencidos.title')}
+          {incidentesSinQeVencidosTotal > 0 && (
+            <span className="rounded-pill bg-error/15 px-2 py-0.5 text-xs font-medium text-error dark:bg-error/15 dark:text-error">
+              {incidentesSinQeVencidosTotal}
+            </span>
+          )}
+        </h2>
+        {/* incidentes-sin-qe-supervisor-area D10: el listado completo usa el filtro "Sin QE vencidos". */}
         {incidentesSinQeVencidosTotal > 0 && (
-          <span className="rounded-pill bg-error/15 px-2 py-0.5 text-xs font-medium text-error dark:bg-error/15 dark:text-error">
-            {incidentesSinQeVencidosTotal}
-          </span>
+          <Link
+            to="/incidents?sinQe=VENCIDOS"
+            className="text-xs font-medium text-coral hover:text-coral-dark dark:text-coral dark:hover:text-coral-dark"
+          >
+            {t('dashboard:incidentesSinQeVencidos.verTodos')}
+          </Link>
         )}
-      </h2>
+      </div>
       <div className="overflow-x-auto rounded-lg border border-hairline dark:border-hairline/20">
         {incidentesSinQeVencidos.length === 0 ? (
           <p className="px-4 py-12 text-center text-sm text-muted dark:text-on-dark-soft">

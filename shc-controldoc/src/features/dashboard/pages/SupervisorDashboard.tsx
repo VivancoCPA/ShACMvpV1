@@ -12,19 +12,32 @@ import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { AlertaCard } from '../components/layout/AlertaCard'
 import { CardSkeleton, WidgetSkeleton } from '../components/layout/Skeletons'
 import { contarIncidentesRecientes } from '../utils/alertasDashboard.utils'
-import { filtrarAccionesPorTipo } from '../utils/accionesRequeridas.utils'
+import { algunaAccionVencida, filtrarAccionesPorTipo } from '../utils/accionesRequeridas.utils'
 import { scrollADestino, useAlertaSeleccionada } from '../hooks/useAlertaSeleccionada'
 import type { AccionRequeridaTipo } from '../types/accionesRequeridas.types'
 
 // Una sola fuente por tarjeta (dashboard-alertas-coherentes D2).
 const TIPOS_FIRMA_CIERRE: readonly AccionRequeridaTipo[] = ['QE_FIRMAR_CIERRE']
+const TIPOS_INCIDENTE_SIN_QE: readonly AccionRequeridaTipo[] = ['INC_CREAR_QE']
 
 const ALERTAS = {
   acVencidas: { destino: 'acs-vencidas' },
   firmaCierre: { destino: 'acciones-requeridas' },
+  incidentesSinQe: { destino: 'acciones-requeridas' },
 } as const
 
 type AlertaId = keyof typeof ALERTAS
+
+// Tarjetas que filtran AccionesRequeridasWidget: los mismos tipos dan el número de la tarjeta y
+// las filas de la lista (incidentes-sin-qe-supervisor-area D6).
+const FILTROS_ACCIONES: Partial<Record<AlertaId, { tipos: readonly AccionRequeridaTipo[]; etiquetaKey: string }>> = {
+  firmaCierre: { tipos: TIPOS_FIRMA_CIERRE, etiquetaKey: 'alertas.supervisor.firmaCierre' },
+  incidentesSinQe: { tipos: TIPOS_INCIDENTE_SIN_QE, etiquetaKey: 'alertas.supervisor.incidentesSinQe' },
+}
+
+function esAlertaId(id: string | null): id is AlertaId {
+  return id !== null && id in ALERTAS
+}
 
 export function SupervisorDashboard() {
   const { t } = useTranslation('dashboard')
@@ -35,6 +48,9 @@ export function SupervisorDashboard() {
   const summary = !isLoading && data?.rol === 'SUPERVISOR' ? data.data : undefined
 
   const esperanFirma = useMemo(() => filtrarAccionesPorTipo(acciones, TIPOS_FIRMA_CIERRE), [acciones])
+  const incidentesSinQe = useMemo(() => filtrarAccionesPorTipo(acciones, TIPOS_INCIDENTE_SIN_QE), [acciones])
+  const algunIncidenteVencido = useMemo(() => algunaAccionVencida(incidentesSinQe), [incidentesSinQe])
+  const filtroActivo = esAlertaId(alerta) ? FILTROS_ACCIONES[alerta] : undefined
 
   const seleccionarAlerta = (id: AlertaId) => {
     alternar(id)
@@ -67,6 +83,14 @@ export function SupervisorDashboard() {
         onSelect={() => seleccionarAlerta('firmaCierre')}
       />
       <AlertaCard
+        valor={incidentesSinQe.length}
+        titulo={t('alertas.supervisor.incidentesSinQe')}
+        subtitulo={t('alertas.verLista')}
+        nivel={algunIncidenteVencido ? 'error' : 'warning'}
+        activa={alerta === 'incidentesSinQe'}
+        onSelect={() => seleccionarAlerta('incidentesSinQe')}
+      />
+      <AlertaCard
         valor={incidentesUltimos7Dias}
         titulo={t('alertas.supervisor.incidentesRecientes')}
         subtitulo={t('alertas.verLista')}
@@ -75,7 +99,7 @@ export function SupervisorDashboard() {
       />
     </>
   ) : (
-    <CardSkeleton count={3} height="h-[68px]" />
+    <CardSkeleton count={4} height="h-[68px]" />
   )
 
   return (
@@ -85,10 +109,10 @@ export function SupervisorDashboard() {
         trabajoPrincipal={
           <>
             <div id="acciones-requeridas">
-              {alerta === 'firmaCierre' ? (
+              {filtroActivo ? (
                 <AccionesRequeridasWidget
-                  filtroTipos={TIPOS_FIRMA_CIERRE}
-                  etiquetaFiltro={t('alertas.supervisor.firmaCierre')}
+                  filtroTipos={filtroActivo.tipos}
+                  etiquetaFiltro={t(filtroActivo.etiquetaKey)}
                   onQuitarFiltro={limpiar}
                 />
               ) : (

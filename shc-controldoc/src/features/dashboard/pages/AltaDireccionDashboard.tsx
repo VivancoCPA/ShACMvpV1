@@ -11,6 +11,7 @@ import { QEsCriticosWidget } from '../components/QEsCriticosWidget'
 import { ReaperturasWidget } from '../components/ReaperturasWidget'
 import { ACsExtensionPlazoWidget } from '../components/ACsExtensionPlazoWidget'
 import { HeatmapIncidentesWidget } from '../components/HeatmapIncidentesWidget'
+import { IncidentesSinQeVencidosWidget } from '../components/IncidentesSinQeVencidosWidget'
 import { ExportButton } from '../components/ExportButton'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { AlertaCard } from '../components/layout/AlertaCard'
@@ -20,6 +21,7 @@ import { contarReaperturasEnRango, filtrarSolicitudesGerenciaPendientes } from '
 import { scrollADestino, useAlertaSeleccionada } from '../hooks/useAlertaSeleccionada'
 
 const ALERTA_EXTENSIONES = 'extensiones'
+const ALERTA_INCIDENTES_SIN_QE = 'incidentesSinQe'
 
 export function AltaDireccionDashboard() {
   const { t } = useTranslation('dashboard')
@@ -50,6 +52,19 @@ export function AltaDireccionDashboard() {
         nivel="error"
         to="/quality-events?severidad=CRITICA"
       />
+      {/* incidentes-sin-qe-supervisor-area D9: red de seguridad, solo lectura. Misma fuente que
+          IncidentesSinQeVencidosWidget (dashboard-alertas-coherentes D2). */}
+      <AlertaCard
+        valor={summary.incidentesSinQeVencidosTotal}
+        titulo={t('alertas.altaDireccion.incidentesSinQe')}
+        subtitulo={t('alertas.verLista')}
+        nivel="error"
+        activa={alerta === ALERTA_INCIDENTES_SIN_QE}
+        onSelect={() => {
+          alternar(ALERTA_INCIDENTES_SIN_QE)
+          scrollADestino('incidentes-sin-qe')
+        }}
+      />
       <AlertaCard
         valor={reaperturasDelPeriodo}
         titulo={t('alertas.altaDireccion.reaperturas')}
@@ -70,7 +85,7 @@ export function AltaDireccionDashboard() {
       />
     </>
   ) : (
-    <CardSkeleton count={3} height="h-[68px]" />
+    <CardSkeleton count={4} height="h-[68px]" />
   )
 
   const indicadores =
@@ -102,6 +117,12 @@ export function AltaDireccionDashboard() {
           summary ? (
             <>
               <QEsCriticosWidget alertasCriticas={summary.alertasCriticas} />
+              <div id="incidentes-sin-qe">
+                <IncidentesSinQeVencidosWidget
+                  incidentesSinQeVencidos={summary.incidentesSinQeVencidos}
+                  incidentesSinQeVencidosTotal={summary.incidentesSinQeVencidosTotal}
+                />
+              </div>
               <ReaperturasWidget reaperturas={summary.reaperturas} />
               <div id="acs-extension-plazo">
                 <ACsExtensionPlazoWidget acs={extensiones} />

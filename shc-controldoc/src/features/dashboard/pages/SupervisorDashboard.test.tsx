@@ -145,6 +145,44 @@ describe('SupervisorDashboard', () => {
     expect(screen.getByText(i18n.t('dashboard:accionesRequeridas.mostrando', { etiqueta: titulo, n: 2 }))).toBeInTheDocument()
   })
 
+  // incidentes-sin-qe-supervisor-area D2/D6
+  it('"Incidentes sin QE" shows the same count as its filtered list', () => {
+    mockIsLoading = false
+    const enPlazo = new Date(Date.now() + 10 * 60 * 60 * 1000).toISOString()
+    mockAcciones = [
+      { ...accion('INC_CREAR_QE', 'qe-inc-1'), dominio: 'INCIDENTE', fechaLimite: enPlazo },
+      { ...accion('INC_CREAR_QE', 'qe-inc-2'), dominio: 'INCIDENTE', fechaLimite: enPlazo },
+      { ...accion('INC_CREAR_QE', 'qe-inc-3'), dominio: 'INCIDENTE', fechaLimite: enPlazo },
+      accion('QE_FIRMAR_CIERRE', 'qe-1'),
+      accion('QE_FIRMAR_CIERRE', 'qe-2'),
+    ]
+    renderDashboard()
+    const titulo = i18n.t('dashboard:alertas.supervisor.incidentesSinQe')
+    const tarjeta = screen.getByRole('button', { name: `3 ${titulo}` })
+    expect(tarjeta).toHaveAttribute('data-nivel', 'warning')
+    fireEvent.click(tarjeta)
+    expect(screen.getByRole('button', { name: `3 ${titulo}` })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(document.getElementById('acciones-requeridas')!).getAllByRole('button', { name: /^qe-inc-/ })).toHaveLength(3)
+    expect(within(document.getElementById('acciones-requeridas')!).queryByRole('button', { name: /^qe-1/ })).not.toBeInTheDocument()
+    expect(screen.getByText(i18n.t('dashboard:accionesRequeridas.mostrando', { etiqueta: titulo, n: 3 }))).toBeInTheDocument()
+  })
+
+  it('"Incidentes sin QE" uses the error level when an item is past its deadline', () => {
+    mockIsLoading = false
+    const vencido = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+    const enPlazo = new Date(Date.now() + 10 * 60 * 60 * 1000).toISOString()
+    const nivelDe = (fechas: string[]) => {
+      mockAcciones = fechas.map((f, i) => ({ ...accion('INC_CREAR_QE', `qe-inc-${i}`), dominio: 'INCIDENTE' as const, fechaLimite: f }))
+      const { unmount } = renderDashboard()
+      const tarjeta = screen.getByRole('button', { name: `${fechas.length} ${i18n.t('dashboard:alertas.supervisor.incidentesSinQe')}` })
+      const nivel = tarjeta.getAttribute('data-nivel')
+      unmount()
+      return nivel
+    }
+    expect(nivelDe([enPlazo, vencido])).toBe('error')
+    expect(nivelDe([enPlazo, enPlazo])).toBe('warning')
+  })
+
   it('"AC vencidas de mi área" selects its list, which has the same rows', () => {
     mockIsLoading = false
     mockAcciones = []

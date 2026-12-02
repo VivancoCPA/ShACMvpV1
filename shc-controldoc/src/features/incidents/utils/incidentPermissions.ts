@@ -24,6 +24,16 @@ export const ACTIVE_STATES: IncidentStatus[] = [
   'PENDIENTE_CIERRE',
 ]
 
+// Incidente activo sin QE: no eliminado, en un estado activo y sin qeId. Criterio único de
+// canCrearQE, getIncidentQEAlertLevel (RN-INC-006) y del ítem INC_CREAR_QE de Acciones
+// requeridas (incidentes-sin-qe-supervisor-area D4). `!= null`: el backend real serializa
+// deletedAt/qeId como null explícito.
+export function esIncidenteActivoSinQE(
+  incidente: Pick<Incidente, 'estado' | 'deletedAt' | 'qeId'>,
+): boolean {
+  return incidente.deletedAt == null && ACTIVE_STATES.includes(incidente.estado) && !incidente.qeId
+}
+
 export function getIncidentPermissions(
   incidente: Incidente | null,
   userRole: UserRole,
@@ -35,7 +45,7 @@ export function getIncidentPermissions(
     return { ...DENY_ALL, canView: userRole !== 'JEFE_CONTROL_DOCUMENTARIO', canCreate }
   }
 
-  const { estado, deletedAt, qeId } = incidente
+  const { estado, deletedAt } = incidente
   // != null (no !== undefined): el backend real serializa deletedAt como `null` explícito cuando
   // no está eliminado (nunca omite la clave, a diferencia de los fixtures MSW) — `null !==
   // undefined` es `true` en JS, así que la comparación estricta marcaba TODO incidente como
@@ -43,7 +53,7 @@ export function getIncidentPermissions(
   // Hallazgo real de cutover-incidentes, ver design.md.
   const isDeleted = deletedAt != null
   const isActive = ACTIVE_STATES.includes(estado)
-  const canCrearQE = !isDeleted && isActive && !qeId
+  const canCrearQE = esIncidenteActivoSinQE(incidente)
 
   switch (userRole) {
     case 'OPERARIO':

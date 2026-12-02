@@ -699,6 +699,17 @@ const ALL_QE_STATUSES: QEStatus[] = [
   'REABIERTO',
 ]
 
+// RN-INC-006 (incidentes-qe-estado-alertas D8): mismo criterio que el badge "Sin QE vinculado";
+// del más vencido al menos (vencimiento = fechaEvento + plazo del tipo). Compartido por JCA y Alta
+// Dirección (incidentes-sin-qe-supervisor-area D9), igual que en el backend.
+function buildIncidentesSinQeVencidos(incidentes: Incidente[]): Incidente[] {
+  const ahora = new Date()
+  const vencimiento = (inc: Incidente) => new Date(inc.fechaEvento).getTime() + PLAZO_QE_HORAS[inc.tipo] * 3_600_000
+  return incidentes
+    .filter((inc) => getIncidentQEAlertLevel(inc, ahora) === 'ROJO')
+    .sort((a, b) => vencimiento(a) - vencimiento(b))
+}
+
 function buildJefeCalidadData(): JefeCalidadDashboardData {
   const qes = scopedQes()
   const ncs = scopedNcs()
@@ -745,13 +756,7 @@ function buildJefeCalidadData(): JefeCalidadDashboardData {
     .sort((a, b) => new Date(a.ac.plazoFecha).getTime() - new Date(b.ac.plazoFecha).getTime())
     .map(({ ac, origenTipo, origenId }) => toACResumen(ac, origenTipo, origenId))
 
-  // RN-INC-006 (incidentes-qe-estado-alertas D8): mismo criterio que el badge "Sin QE vinculado";
-  // del más vencido al menos (vencimiento = fechaEvento + plazo del tipo).
-  const ahora = new Date()
-  const vencimiento = (inc: Incidente) => new Date(inc.fechaEvento).getTime() + PLAZO_QE_HORAS[inc.tipo] * 3_600_000
-  const incidentesSinQeVencidos = incidentes
-    .filter((inc) => getIncidentQEAlertLevel(inc, ahora) === 'ROJO')
-    .sort((a, b) => vencimiento(a) - vencimiento(b))
+  const incidentesSinQeVencidos = buildIncidentesSinQeVencidos(incidentes)
 
   return {
     kpis: calcularKpisMesActual(),
@@ -881,6 +886,8 @@ function buildAltaDireccionData(): AltaDireccionDashboardData {
     .filter((qe) => qe.severidad === 'CRITICA' && qe.estado !== 'CERRADO' && qe.estado !== 'VERIFICADO')
     .map(toQEResumen)
 
+  const incidentesSinQeVencidos = buildIncidentesSinQeVencidos(incidentes)
+
   return {
     kpisEstrategicos: calcularKpisMesActual(),
     resumenPorModulo,
@@ -890,6 +897,8 @@ function buildAltaDireccionData(): AltaDireccionDashboardData {
     reaperturas: buildReaperturas(qes),
     acsConSolicitudAjustePlazo: buildAcsConSolicitudAjustePlazo(qes),
     tendenciaMensualKpis: buildTendenciaMensualKpis(qes, ncs, incidentes),
+    incidentesSinQeVencidos: incidentesSinQeVencidos.slice(0, 10).map(toIncidenteResumen),
+    incidentesSinQeVencidosTotal: incidentesSinQeVencidos.length,
   }
 }
 

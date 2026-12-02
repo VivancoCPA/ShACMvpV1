@@ -1,5 +1,5 @@
 import type { Incidente, IncidentType } from '../types/incident.types'
-import { ACTIVE_STATES } from './incidentPermissions'
+import { esIncidenteActivoSinQE } from './incidentPermissions'
 
 export type IncidentQEAlertLevel = 'NONE' | 'AMARILLO' | 'ROJO'
 
@@ -24,9 +24,7 @@ export function getIncidentQEAlertLevel(
   incidente: Pick<Incidente, 'tipo' | 'estado' | 'fechaEvento' | 'qeId' | 'deletedAt'>,
   now: Date = new Date(),
 ): IncidentQEAlertLevel {
-  if (incidente.qeId) return 'NONE'
-  if (incidente.deletedAt) return 'NONE'
-  if (!ACTIVE_STATES.includes(incidente.estado)) return 'NONE'
+  if (!esIncidenteActivoSinQE(incidente)) return 'NONE'
 
   const plazoHoras = PLAZO_QE_HORAS[incidente.tipo]
   const elapsedHoras = (now.getTime() - new Date(incidente.fechaEvento).getTime()) / (60 * 60 * 1000)

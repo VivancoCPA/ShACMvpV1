@@ -1,5 +1,7 @@
 import { resolveRolSegundaFirma } from '../../quality-events/utils/qualityEventPermissions'
 import { calcularEstadoSemaforoDesdeFecha } from './semaforoPendientes'
+import { esIncidenteActivoSinQE } from '../../incidents/utils/incidentPermissions'
+import { PLAZO_QE_HORAS, getIncidentQEAlertLevel } from '../../incidents/utils/incidentQEAlert'
 import type { QualityEvent } from '../../quality-events/types/qualityEvent.types'
 import type { NoConformidad, AccionCorrectiva } from '../../nonconformities/types/nonconformity.types'
 import type { Incidente, AccionCorrectivaIncidente } from '../../incidents/types/incident.types'
@@ -216,7 +218,42 @@ export function extraerAccionesDocumento(documentos: Documento[], user: User): A
   return items
 }
 
-const DOMINIO_ORDEN: AccionRequeridaDominio[] = ['QE', 'AC', 'DOCUMENTO']
+// Crear el QE de un incidente sin QE (incidentes-sin-qe-supervisor-area D2): el supervisor ve
+// los de sus áreas (mismo criterio que QE_FIRMAR_CIERRE, user.areaIds de la sesión) y el JCA
+// los de toda la empresa. Fecha límite y prioridad salen del plazo RN-INC-006.
+export function extraerAccionesIncidente(
+  incidentes: Incidente[],
+  user: User,
+  now: Date = new Date(),
+): AccionRequerida[] {
+  const esJCA = user.rol === 'JEFE_CALIDAD_SYST'
+  if (!esJCA && user.rol !== 'SUPERVISOR') return []
+  const areas = user.areaIds ?? []
+
+  return incidentes
+    .filter((inc) => esIncidenteActivoSinQE(inc) && (esJCA || areas.includes(inc.areaId)))
+    .map((inc) => {
+      const nivel = getIncidentQEAlertLevel(inc, now)
+      const fechaLimite = new Date(
+        new Date(inc.fechaEvento).getTime() + PLAZO_QE_HORAS[inc.tipo] * 60 * 60 * 1000,
+      ).toISOString()
+      const prioridad: AccionRequeridaPrioridad =
+        nivel !== 'NONE' || SEVERIDAD_ALTA.includes(inc.severidad) ? 'alta' : 'normal'
+      return {
+        id: `INC-INC_CREAR_QE-${inc.id}`,
+        dominio: 'INCIDENTE',
+        tipo: 'INC_CREAR_QE',
+        codigo: inc.numero,
+        descripcion: inc.descripcion,
+        fechaLimite,
+        prioridad,
+        ruta: `/incidents/${inc.id}`,
+      }
+    })
+}
+
+// Mismo orden que AccionesRequeridasWidget. INCIDENTE va antes que AC: su plazo es de horas.
+const DOMINIO_ORDEN: AccionRequeridaDominio[] = ['QE', 'INCIDENTE', 'AC', 'DOCUMENTO']
 
 // Una sola función para el número de una tarjeta de alerta y las filas de la lista filtrada
 // (dashboard-alertas-coherentes D2): así nunca divergen.
@@ -225,6 +262,11 @@ export function filtrarAccionesPorTipo(
   tipos: readonly AccionRequeridaTipo[],
 ): AccionRequerida[] {
   return items.filter((item) => tipos.includes(item.tipo))
+}
+
+// ¿Algún ítem ya pasó su fechaLimite? Nivel de una tarjeta de alerta (incidentes-sin-qe-supervisor-area D6).
+export function algunaAccionVencida(items: AccionRequerida[], now: Date = new Date()): boolean {
+  return items.some((item) => !!item.fechaLimite && new Date(item.fechaLimite).getTime() < now.getTime())
 }
 
 function compararPorPrioridadYFecha(a: AccionRequerida, b: AccionRequerida): number {

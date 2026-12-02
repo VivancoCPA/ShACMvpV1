@@ -58,12 +58,13 @@ describe('AccionesRequeridasWidget', () => {
     expect(screen.getByText(i18n.t('dashboard:accionesRequeridas.empty'))).toBeInTheDocument()
   })
 
-  it('groups items by dominio in QE → AC → DOCUMENTO order', () => {
+  it('groups items by dominio in QE → INCIDENTE → AC → DOCUMENTO order', () => {
     useAccionesRequeridasMock.mockReturnValue({
       items: [
         item({ id: 'doc-1', dominio: 'DOCUMENTO', tipo: 'DOC_REVISAR', codigo: 'PRC-CD-001' }),
         item({ id: 'ac-1', dominio: 'AC', tipo: 'AC_EJECUTAR', codigo: 'AC pendiente' }),
         item({ id: 'qe-1', dominio: 'QE', tipo: 'QE_VERIFICAR', codigo: 'QE-2026-001' }),
+        item({ id: 'inc-1', dominio: 'INCIDENTE', tipo: 'INC_CREAR_QE', codigo: 'INC-2026-001' }),
       ],
       isLoading: false,
     })
@@ -72,6 +73,7 @@ describe('AccionesRequeridasWidget', () => {
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(headings).toEqual([
       i18n.t('dashboard:accionesRequeridas.dominio.QE'),
+      i18n.t('dashboard:accionesRequeridas.dominio.INCIDENTE'),
       i18n.t('dashboard:accionesRequeridas.dominio.AC'),
       i18n.t('dashboard:accionesRequeridas.dominio.DOCUMENTO'),
     ])

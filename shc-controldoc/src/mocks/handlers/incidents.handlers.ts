@@ -8,8 +8,11 @@ import { resolveUserDisplayName } from '../fixtures/userIdentity.fixtures'
 import { getSessionUser as getUserFromRequest } from './shared/session'
 import { getRolEfectivo } from '../fixtures/empresas.fixtures'
 import { useAuthStore } from '../../stores/authStore'
-import { createCambioEstadoNotification } from '../fixtures/notificationGeneration'
+import { createCambioEstadoNotification, createIncidenteCreacionNotifications } from '../fixtures/notificationGeneration'
 import { getAutoSeveridad } from '../../features/incidents/utils/incidentSeveridad'
+import { esIncidenteActivoSinQE } from '../../features/incidents/utils/incidentPermissions'
+import { getIncidentQEAlertLevel } from '../../features/incidents/utils/incidentQEAlert'
+import { parseIncidentSinQeFiltro } from '../../features/incidents/utils/incidentSinQeFiltro'
 import type {
   Incidente,
   IncidentStatus,
@@ -140,6 +143,15 @@ export const incidentHandlers = [
     const search = url.searchParams.get('search')
     const page = parseInt(url.searchParams.get('page') ?? '1', 10)
     const pageSize = parseInt(url.searchParams.get('pageSize') ?? '20', 10)
+    // incidentes-sin-qe-supervisor-area D10: mismo contrato que el backend (400 ante un valor inválido).
+    const sinQeRaw = url.searchParams.get('sinQe')
+    const sinQe = parseIncidentSinQeFiltro(sinQeRaw)
+    if (sinQeRaw && !sinQe) {
+      return HttpResponse.json(
+        { data: null, success: false, message: 'sinQe debe ser TODOS o VENCIDOS' },
+        { status: 400 },
+      )
+    }
 
     const activeEmpresaId = getActiveEmpresaId()
     let filtered = (showDeleted
@@ -152,6 +164,11 @@ export const incidentHandlers = [
     if (severidad) filtered = filtered.filter((inc) => inc.severidad === severidad)
     if (areaId) filtered = filtered.filter((inc) => inc.areaId === areaId)
     if (turno && turno !== 'TODOS') filtered = filtered.filter((inc) => inc.turno === turno)
+    if (sinQe === 'TODOS') filtered = filtered.filter((inc) => esIncidenteActivoSinQE(inc))
+    if (sinQe === 'VENCIDOS') {
+      const ahora = new Date()
+      filtered = filtered.filter((inc) => getIncidentQEAlertLevel(inc, ahora) === 'ROJO')
+    }
     if (search) {
       const q = search.toLowerCase()
       filtered = filtered.filter(
@@ -318,6 +335,8 @@ export const incidentHandlers = [
     }
 
     incidents = [...incidents, newIncident]
+
+    createIncidenteCreacionNotifications({ incidente: newIncident, actorId: newIncident.reportadoPorId })
 
     return ok(newIncident, 201)
   }),

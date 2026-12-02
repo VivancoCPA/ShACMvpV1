@@ -55,7 +55,8 @@ describe('IncidentesSinQeVencidosWidget', () => {
 
     expect(screen.getByText('INC-2026-201')).toBeInTheDocument()
     expect(screen.getByText('INC-2026-202')).toBeInTheDocument()
-    expect(screen.getAllByRole('link')).toHaveLength(2)
+    // 2 filas + "Ver todos" (incidentes-sin-qe-supervisor-area D10).
+    expect(screen.getAllByRole('link')).toHaveLength(3)
     expect(screen.getByText(/Vencido hace 6 h/)).toBeInTheDocument()
     expect(screen.getByText(/Vencido hace 2 d 2 h/)).toBeInTheDocument()
     expect(screen.getByText('12')).toBeInTheDocument()
@@ -66,6 +67,14 @@ describe('IncidentesSinQeVencidosWidget', () => {
     renderWidget([])
 
     expect(screen.getByText('No hay incidentes con el plazo vencido.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ver todos' })).not.toBeInTheDocument()
+  })
+
+  it('"Ver todos" enlaza al listado con el filtro Sin QE vencidos', async () => {
+    await i18n.changeLanguage('es-PE')
+    renderWidget([incidente({})], 12)
+
+    expect(screen.getByRole('link', { name: 'Ver todos' })).toHaveAttribute('href', '/incidents?sinQe=VENCIDOS')
   })
 
   it('cada fila enlaza al detalle del incidente', async () => {

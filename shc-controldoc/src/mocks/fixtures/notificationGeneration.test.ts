@@ -3,6 +3,7 @@ import {
   isResolvableAccount,
   createCambioEstadoNotification,
   createAsignacionNotification,
+  createIncidenteCreacionNotifications,
   buildVencimientoKey,
   generateVencimientoNotifications,
 } from './notificationGeneration'
@@ -148,6 +149,38 @@ describe('createCambioEstadoNotification', () => {
       actorId: 'user-supervisor-001',
     })
     expect(created).toHaveLength(1)
+  })
+})
+
+// incidentes-sin-qe-supervisor-area D1 — espejo del aviso de creación del backend.
+describe('createIncidenteCreacionNotifications', () => {
+  const destinatarios = (o: Partial<Incidente>, actorId = 'user-operario-001') =>
+    createIncidenteCreacionNotifications({ incidente: baseIncidente(o), actorId }).map((n) => n.usuarioId)
+
+  it('notifica al JCA y al supervisor del área, no al de otra área ni a Alta Dirección en severidad MEDIA', () => {
+    const ids = destinatarios({ areaId: 'area-010', severidad: 'MEDIA' })
+    expect(ids).toContain('user-jefecalidad-001')
+    expect(ids).toContain('user-supervisor-001') // areaIds: area-010, area-011
+    expect(ids).not.toContain('user-supervisor-002') // areaIds: area-001, area-002
+    expect(ids).not.toContain('user-gerencia-001')
+  })
+
+  it('severidad ALTA incluye a Alta Dirección', () => {
+    expect(destinatarios({ areaId: 'area-010', severidad: 'ALTA' })).toContain('user-gerencia-001')
+  })
+
+  it('CRITICA usa el tipo SEVERIDAD_CRITICA y el mensaje y link del backend', () => {
+    const [n] = createIncidenteCreacionNotifications({
+      incidente: baseIncidente({ severidad: 'CRITICA' }),
+      actorId: 'user-operario-001',
+    })
+    expect(n.tipo).toBe('SEVERIDAD_CRITICA')
+    expect(n.mensaje).toBe('Nuevo ACCIDENTE INC-NOTIF-001 reportado (severidad CRITICA).')
+    expect(n.link).toBe('/incidents/inc-notif-001')
+  })
+
+  it('el actor no se notifica a sí mismo', () => {
+    expect(destinatarios({ severidad: 'MEDIA' }, 'user-jefecalidad-001')).not.toContain('user-jefecalidad-001')
   })
 })
 
@@ -349,6 +382,8 @@ describe('generateVencimientoNotifications — RN-INC-006 (incidente sin QE vinc
     expect(created.some((n) => n.usuarioId === 'user-supervisor-002')).toBe(true)
     // user-supervisor-001's areaIds do not include 'area-001'
     expect(created.some((n) => n.usuarioId === 'user-supervisor-001')).toBe(false)
+    // incidentes-sin-qe-supervisor-area D8: el vencido escala a Alta Dirección.
+    expect(created.some((n) => n.usuarioId === 'user-gerencia-001')).toBe(true)
   })
 
   it('does not duplicate the notification on a second run', () => {

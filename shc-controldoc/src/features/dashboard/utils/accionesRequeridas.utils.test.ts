@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { extraerAccionesQE, filtrarAccionesPorTipo } from './accionesRequeridas.utils'
+import { extraerAccionesQE, extraerAccionesIncidente, filtrarAccionesPorTipo } from './accionesRequeridas.utils'
+import type { Incidente } from '../../incidents/types/incident.types'
 import type { AccionRequerida } from '../types/accionesRequeridas.types'
 import type { QualityEvent } from '../../quality-events/types/qualityEvent.types'
 import type { User } from '../../../types/auth.types'
@@ -142,6 +143,88 @@ describe('extraerAccionesQE — regresiones', () => {
   it('QE_FIRMAR_CIERRE sigue saliendo para el supervisor del área', () => {
     const qe = buildQE({ estado: 'PENDIENTE_CIERRE', cerradoPorId: JCA.id, resultadoCierre: CAUSA_RAIZ_OK })
     expect(tipos(qe, SUP_A)).toEqual(['QE_FIRMAR_CIERRE'])
+  })
+})
+
+// incidentes-sin-qe-supervisor-area D2
+describe('extraerAccionesIncidente — INC_CREAR_QE', () => {
+  const NOW = new Date('2026-11-23T12:00:00.000Z')
+  const horasAntes = (h: number) => new Date(NOW.getTime() - h * 60 * 60 * 1000).toISOString()
+  const SUP_010 = createMockUser({ id: 'user-sup-010', rol: 'SUPERVISOR', areaIds: ['area-010'] })
+  const OPERARIO = createMockUser({ id: 'user-op', rol: 'OPERARIO', areaIds: ['area-010'] })
+
+  function buildIncidente(overrides: Partial<Incidente>): Incidente {
+    return {
+      id: 'inc-1',
+      numero: 'INC-2026-001',
+      tipo: 'INCIDENTE',
+      estado: 'ABIERTO',
+      severidad: 'BAJA',
+      descripcion: 'Derrame menor en zona de despacho',
+      areaId: 'area-010',
+      empresaId: 'empresa-001',
+      turno: 'DIA',
+      fechaEvento: horasAntes(1),
+      fechaReporte: horasAntes(1),
+      reportadoPorId: 'user-op',
+      huboLesionados: false,
+      auditTrail: [],
+      creadoEn: horasAntes(1),
+      actualizadoEn: horasAntes(1),
+      ...overrides,
+    }
+  }
+
+  it('el supervisor del área ve el ítem, con ruta, código y dominio del incidente', () => {
+    const [item] = extraerAccionesIncidente([buildIncidente({})], SUP_010, NOW)
+    expect(item).toMatchObject({
+      id: 'INC-INC_CREAR_QE-inc-1',
+      dominio: 'INCIDENTE',
+      tipo: 'INC_CREAR_QE',
+      codigo: 'INC-2026-001',
+      descripcion: 'Derrame menor en zona de despacho',
+      ruta: '/incidents/inc-1',
+      prioridad: 'normal',
+    })
+  })
+
+  it('un supervisor de otra área no lo ve', () => {
+    expect(extraerAccionesIncidente([buildIncidente({ areaId: 'area-001' })], SUP_010, NOW)).toEqual([])
+  })
+
+  it('el JCA ve los de todas las áreas; otros roles no ven nada', () => {
+    const incidentes = [buildIncidente({ id: 'a', areaId: 'area-001' }), buildIncidente({ id: 'b', areaId: 'area-010' })]
+    expect(extraerAccionesIncidente(incidentes, JCA, NOW)).toHaveLength(2)
+    expect(extraerAccionesIncidente(incidentes, OPERARIO, NOW)).toEqual([])
+  })
+
+  it('con QE, CERRADO, ANULADO o eliminado no genera ítem', () => {
+    const excluidos = [
+      buildIncidente({ id: 'con-qe', qeId: 'qe-1' }),
+      buildIncidente({ id: 'cerrado', estado: 'CERRADO' }),
+      buildIncidente({ id: 'anulado', estado: 'ANULADO' }),
+      buildIncidente({ id: 'eliminado', deletedAt: horasAntes(1) }),
+    ]
+    expect(extraerAccionesIncidente(excluidos, JCA, NOW)).toEqual([])
+  })
+
+  it('fechaLimite es fechaEvento + el plazo del tipo', () => {
+    const [item] = extraerAccionesIncidente(
+      [buildIncidente({ tipo: 'ACCIDENTE', fechaEvento: '2026-11-20T10:00:00.000Z' })],
+      JCA,
+      NOW,
+    )
+    expect(item.fechaLimite).toBe('2026-11-21T10:00:00.000Z')
+  })
+
+  it('prioridad alta en preaviso, vencido o severidad ALTA/CRITICA', () => {
+    // INCIDENTE: plazo 48 h → preaviso desde 36 h.
+    const prioridad = (o: Partial<Incidente>) => extraerAccionesIncidente([buildIncidente(o)], JCA, NOW)[0].prioridad
+    expect(prioridad({ fechaEvento: horasAntes(10) })).toBe('normal')
+    expect(prioridad({ fechaEvento: horasAntes(39) })).toBe('alta')
+    expect(prioridad({ fechaEvento: horasAntes(50) })).toBe('alta')
+    expect(prioridad({ fechaEvento: horasAntes(10), severidad: 'ALTA' })).toBe('alta')
+    expect(prioridad({ fechaEvento: horasAntes(10), severidad: 'CRITICA' })).toBe('alta')
   })
 })
 

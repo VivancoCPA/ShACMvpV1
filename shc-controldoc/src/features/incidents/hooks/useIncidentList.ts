@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { useIncidents } from './useIncidents'
+import { parseIncidentSinQeFiltro } from '../utils/incidentSinQeFiltro'
 import type { IncidentType, IncidentStatus, IncidentSeveridad } from '../types/incident.types'
 
 export function useIncidentList() {
@@ -13,6 +14,7 @@ export function useIncidentList() {
   const fechaHasta = searchParams.get('fechaHasta') || undefined
   const search = searchParams.get('search') || undefined
   const showDeleted = searchParams.get('showDeleted') === 'true' ? true : undefined
+  const sinQe = parseIncidentSinQeFiltro(searchParams.get('sinQe'))
   const page = parseInt(searchParams.get('page') ?? '1', 10)
 
   const query = useIncidents({
@@ -24,6 +26,7 @@ export function useIncidentList() {
     fechaHasta,
     search,
     showDeleted,
+    sinQe,
     page,
     pageSize: 10,
   })

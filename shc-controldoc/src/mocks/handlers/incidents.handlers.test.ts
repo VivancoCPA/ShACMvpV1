@@ -278,3 +278,38 @@ describe('incidents.handlers — paridad de nombres y ubicación con el backend 
     expect(getIncidentsStore().find((i) => i.id === 'inc-001')?.ubicacion).toEqual({ x: 33, y: 44 })
   })
 })
+
+describe('incidents.handlers — filtro sinQe (incidentes-sin-qe-supervisor-area D10)', () => {
+  const horasAtras = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+
+  async function listar(sinQe: string) {
+    return call(
+      api.get<{ items: Incidente[] }>(`/api/incidents?sinQe=${sinQe}&pageSize=500`, authHeaders('jefe.calidad@shac.pe')),
+    )
+  }
+
+  it('TODOS devuelve solo activos sin QE; VENCIDOS además exige el plazo vencido', async () => {
+    pushIncidenteAnulable({ id: 'inc-sinqe-vencido', tipo: 'ACCIDENTE', fechaEvento: horasAtras(25) })
+    pushIncidenteAnulable({ id: 'inc-sinqe-enplazo', tipo: 'CUASI_ACCIDENTE', fechaEvento: horasAtras(30) })
+    pushIncidenteAnulable({ id: 'inc-sinqe-anulado', estado: 'ANULADO', fechaEvento: horasAtras(100) })
+    pushIncidenteAnulable({ id: 'inc-sinqe-conqe', qeId: 'qe-x', fechaEvento: horasAtras(100) })
+
+    const todos = await listar('TODOS')
+    expect(todos.status).toBe(200)
+    const idsTodos = todos.data.items.map((i) => i.id)
+    expect(idsTodos).toEqual(expect.arrayContaining(['inc-sinqe-vencido', 'inc-sinqe-enplazo']))
+    expect(idsTodos).not.toContain('inc-sinqe-anulado')
+    expect(idsTodos).not.toContain('inc-sinqe-conqe')
+    expect(todos.data.items.every((i) => !i.qeId && i.estado !== 'CERRADO' && i.estado !== 'ANULADO')).toBe(true)
+
+    const vencidos = await listar('VENCIDOS')
+    const idsVencidos = vencidos.data.items.map((i) => i.id)
+    expect(idsVencidos).toContain('inc-sinqe-vencido')
+    expect(idsVencidos).not.toContain('inc-sinqe-enplazo')
+  })
+
+  it('responde 400 ante un valor inválido', async () => {
+    const { status } = await listar('todos')
+    expect(status).toBe(400)
+  })
+})

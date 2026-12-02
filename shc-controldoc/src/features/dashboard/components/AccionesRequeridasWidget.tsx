@@ -7,7 +7,8 @@ import { filtrarAccionesPorTipo } from '../utils/accionesRequeridas.utils'
 import { FiltroAlertaChip } from './layout/FiltroAlertaChip'
 import type { AccionRequerida, AccionRequeridaDominio, AccionRequeridaTipo } from '../types/accionesRequeridas.types'
 
-const DOMINIO_ORDEN: AccionRequeridaDominio[] = ['QE', 'AC', 'DOCUMENTO']
+// Mismo orden que ordenarAccionesRequeridas (incidentes-sin-qe-supervisor-area D5).
+const DOMINIO_ORDEN: AccionRequeridaDominio[] = ['QE', 'INCIDENTE', 'AC', 'DOCUMENTO']
 const VISIBLE_LIMIT = 10
 
 const BORDER_CLASS = {

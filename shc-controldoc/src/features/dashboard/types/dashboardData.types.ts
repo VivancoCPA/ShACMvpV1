@@ -74,6 +74,9 @@ export interface AltaDireccionDashboardData {
   reaperturas: QEReaperturaResumen[]
   acsConSolicitudAjustePlazo: ACSolicitudAjustePlazoResumen[]
   tendenciaMensualKpis: Record<'KPI-01' | 'KPI-04' | 'KPI-05', TendenciaMensualKpiEntry[]>
+  // incidentes-sin-qe-supervisor-area D9: misma lista y total que el JCA, en solo lectura.
+  incidentesSinQeVencidos: IncidenteResumen[]
+  incidentesSinQeVencidosTotal: number
 }
 
 export interface AuditorDashboardData {

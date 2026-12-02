@@ -8,6 +8,7 @@ import { getRolEfectivo } from './empresas.fixtures'
 import { calcularEstadoSemaforoDesdeFecha } from '../../features/dashboard/utils/semaforoPendientes'
 import { getIncidentQEAlertLevel } from '../../features/incidents/utils/incidentQEAlert'
 import type { Notificacion, NotificacionEntidadTipo } from '../../types/notification.types'
+import type { Incidente } from '../../features/incidents/types/incident.types'
 import { DOC_REVISION_ALERT_DAYS } from '../../config/businessRules.config'
 
 function generateId(): string {
@@ -85,6 +86,44 @@ export function createCambioEstadoNotification(params: CreateCambioEstadoParams)
     leida: false,
     createdAt: now,
     link,
+  }))
+
+  created.forEach(addNotification)
+  return created
+}
+
+// Aviso de creación de un incidente — espejo de IncidenteNotificationSender.NotificarCreacionAsync
+// (incidentes-sin-qe-supervisor-area D1): JCA de la empresa + supervisores del área del incidente
+// (areaIds) + ALTA_DIRECCION si la severidad es ALTA o CRITICA. Sin el actor y sin duplicados.
+export function createIncidenteCreacionNotifications(params: {
+  incidente: Pick<Incidente, 'id' | 'numero' | 'tipo' | 'severidad' | 'areaId' | 'empresaId'>
+  actorId: string
+}): Notificacion[] {
+  const { incidente, actorId } = params
+  const conAltaDireccion = incidente.severidad === 'ALTA' || incidente.severidad === 'CRITICA'
+
+  const recipients = new Set<string>()
+  for (const u of getUsersStore()) {
+    const rol = getRolEfectivo(u.id, incidente.empresaId)
+    if (rol === 'JEFE_CALIDAD_SYST') recipients.add(u.id)
+    if (rol === 'SUPERVISOR' && (u.areaIds ?? []).includes(incidente.areaId)) recipients.add(u.id)
+    if (rol === 'ALTA_DIRECCION' && conAltaDireccion) recipients.add(u.id)
+  }
+  recipients.delete(actorId)
+
+  const now = new Date().toISOString()
+  const created: Notificacion[] = Array.from(recipients).map((usuarioId) => ({
+    id: generateId(),
+    usuarioId,
+    empresaId: incidente.empresaId,
+    tipo: incidente.severidad === 'CRITICA' ? 'SEVERIDAD_CRITICA' : 'CAMBIO_ESTADO',
+    entidadTipo: 'INCIDENTE',
+    entidadId: incidente.id,
+    entidadCodigo: incidente.numero,
+    mensaje: `Nuevo ${incidente.tipo} ${incidente.numero} reportado (severidad ${incidente.severidad}).`,
+    leida: false,
+    createdAt: now,
+    link: `/incidents/${incidente.id}`,
   }))
 
   created.forEach(addNotification)
@@ -284,6 +323,8 @@ export function generateVencimientoNotifications(): Notificacion[] {
       const rolEfectivo = getRolEfectivo(u.id, inc.empresaId)
       if (rolEfectivo === 'JEFE_CALIDAD_SYST') recipients.add(u.id)
       if (rolEfectivo === 'SUPERVISOR' && (u.areaIds ?? []).includes(inc.areaId)) recipients.add(u.id)
+      // Red de seguridad (incidentes-sin-qe-supervisor-area D8): el vencido escala a Alta Dirección.
+      if (rolEfectivo === 'ALTA_DIRECCION') recipients.add(u.id)
     }
 
     let createdAny = false

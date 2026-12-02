@@ -1,4 +1,4 @@
-export type AccionRequeridaDominio = 'QE' | 'AC' | 'DOCUMENTO'
+export type AccionRequeridaDominio = 'QE' | 'INCIDENTE' | 'AC' | 'DOCUMENTO'
 
 export type AccionRequeridaTipo =
   | 'QE_INICIAR_INVESTIGACION'
@@ -14,6 +14,7 @@ export type AccionRequeridaTipo =
   | 'DOC_REVISAR'
   | 'DOC_APROBAR'
   | 'DOC_REVISION_PERIODICA'
+  | 'INC_CREAR_QE'
 
 export type AccionRequeridaPrioridad = 'alta' | 'normal'
 

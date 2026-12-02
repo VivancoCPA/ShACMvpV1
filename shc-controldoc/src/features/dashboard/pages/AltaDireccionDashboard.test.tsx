@@ -175,6 +175,19 @@ describe('AltaDireccionDashboard', () => {
           'KPI-04': [],
           'KPI-05': [],
         },
+        // incidentes-sin-qe-supervisor-area D9: la tarjeta y el widget salen de la misma fuente.
+        incidentesSinQeVencidos: [
+          {
+            id: 'inc-900',
+            numero: 'INC-2026-900',
+            tipo: 'ACCIDENTE',
+            estado: 'ABIERTO',
+            severidad: 'ALTA',
+            fechaEvento: '2026-01-01T00:00:00Z',
+            areaId: 'area-001',
+          },
+        ],
+        incidentesSinQeVencidosTotal: 3,
       },
     }
     renderDashboard()
@@ -187,6 +200,17 @@ describe('AltaDireccionDashboard', () => {
     expect(within(document.getElementById('acs-extension-plazo')!).getAllByRole('button')).toHaveLength(1)
     fireEvent.click(extensiones)
     expect(extensiones).toHaveAttribute('aria-pressed', 'true')
+    // Incidentes sin QE vencidos: solo lectura — enlace al detalle y al listado filtrado, sin "Crear QE".
+    const sinQe = screen.getByRole('button', { name: `3 ${i18n.t('dashboard:alertas.altaDireccion.incidentesSinQe')}` })
+    fireEvent.click(sinQe)
+    expect(sinQe).toHaveAttribute('aria-pressed', 'true')
+    const widgetSinQe = within(document.getElementById('incidentes-sin-qe')!)
+    expect(widgetSinQe.getByRole('link', { name: /INC-2026-900/ })).toHaveAttribute('href', '/incidents/inc-900')
+    expect(widgetSinQe.getByRole('link', { name: i18n.t('dashboard:incidentesSinQeVencidos.verTodos') })).toHaveAttribute(
+      'href',
+      '/incidents?sinQe=VENCIDOS',
+    )
+    expect(widgetSinQe.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getByText(i18n.t('dashboard:altaDireccion.comparativaMensual.title'))).toBeInTheDocument()
     expect(screen.getByText(i18n.t('dashboard:altaDireccion.qesCriticos.title'))).toBeInTheDocument()
     expect(screen.getByText(i18n.t('dashboard:altaDireccion.reaperturas.title'))).toBeInTheDocument()
@@ -206,6 +230,8 @@ describe('AltaDireccionDashboard', () => {
       i18n.t('dashboard:accionesRequeridas.title'),
       i18n.t('dashboard:altaDireccion.comparativaMensual.title'),
       i18n.t('dashboard:altaDireccion.qesCriticos.title'),
+      // El encabezado incluye el total (3) en su pill.
+      `${i18n.t('dashboard:incidentesSinQeVencidos.title')}3`,
       i18n.t('dashboard:altaDireccion.reaperturas.title'),
       i18n.t('dashboard:altaDireccion.acsExtensionPlazo.title'),
       i18n.t('dashboard:layout.zonas.mapa'),

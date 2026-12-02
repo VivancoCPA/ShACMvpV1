@@ -5,6 +5,7 @@ import type { CreateIncidentInput, UpdateIncidentInvestigacionInput } from '../s
 import type { CreateACIncidenteInput } from '../schemas/createAC.schema'
 import type { CerrarACIncidenteInput } from '../schemas/cerrarAC.schema'
 import type { IncidentStatus } from '../types/incident.types'
+import type { IncidentSinQeFiltro } from '../utils/incidentSinQeFiltro'
 
 export interface IncidentFilters {
   tipo?: string
@@ -16,6 +17,7 @@ export interface IncidentFilters {
   fechaHasta?: string
   showDeleted?: boolean
   search?: string
+  sinQe?: IncidentSinQeFiltro
   page?: number
   pageSize?: number
 }

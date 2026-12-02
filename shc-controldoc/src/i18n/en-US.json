@@ -1312,7 +1312,12 @@
       "fechaHastaLabel": "To",
       "todos": "All",
       "limpiar": "Clear filters",
-      "mostrarEliminados": "Show deleted"
+      "mostrarEliminados": "Show deleted",
+      "sinQeLabel": "QE",
+      "sinQe": {
+        "TODOS": "Without QE",
+        "VENCIDOS": "Without QE, overdue"
+      }
     },
     "delete": {
       "confirm": {
@@ -1967,6 +1972,7 @@
       "dominio": {
         "QE": "Quality Events",
         "AC": "Corrective actions",
+        "INCIDENTE": "Incidents",
         "DOCUMENTO": "Documents"
       },
       "tipo": {
@@ -1982,7 +1988,8 @@
         "DOC_REVISAR": "Review document",
         "DOC_APROBAR": "Approve document",
         "DOC_REVISION_PERIODICA": "Periodic review",
-        "AC_VERIFICAR": "Verify corrective action"
+        "AC_VERIFICAR": "Verify corrective action",
+        "INC_CREAR_QE": "Create QE for incident"
       },
       "mostrando": "Showing: {{etiqueta}} ({{n}})",
       "quitarFiltro": "Clear filter"
@@ -2284,7 +2291,8 @@
     "incidentesSinQeVencidos": {
       "title": "Incidents without QE past deadline",
       "empty": "No incidents past their deadline.",
-      "vencidoHace": "Overdue by {{duracion}}"
+      "vencidoHace": "Overdue by {{duracion}}",
+      "verTodos": "View all"
     },
     "layout": {
       "zonas": {
@@ -2321,6 +2329,7 @@
         "qeCriticos": "Active critical QEs"
       },
       "altaDireccion": {
+        "incidentesSinQe": "Incidents without QE past deadline",
         "qeCriticos": "Active critical QEs",
         "reaperturas": "Reopenings in the period",
         "extensiones": "Deadline extensions to approve"
@@ -2328,6 +2337,7 @@
       "supervisor": {
         "acVencidas": "Overdue CAs in my area",
         "firmaCierre": "Awaiting my closure signature",
+        "incidentesSinQe": "Incidents without QE",
         "incidentesRecientes": "Recent incidents in my area (7 days)"
       },
       "auditor": {

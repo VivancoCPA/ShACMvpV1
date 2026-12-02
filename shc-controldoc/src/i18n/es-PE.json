@@ -1312,7 +1312,12 @@
       "fechaHastaLabel": "Hasta",
       "todos": "Todos",
       "limpiar": "Limpiar filtros",
-      "mostrarEliminados": "Mostrar eliminados"
+      "mostrarEliminados": "Mostrar eliminados",
+      "sinQeLabel": "QE",
+      "sinQe": {
+        "TODOS": "Sin QE",
+        "VENCIDOS": "Sin QE vencidos"
+      }
     },
     "delete": {
       "confirm": {
@@ -1967,6 +1972,7 @@
       "dominio": {
         "QE": "Quality Events",
         "AC": "Acciones correctivas",
+        "INCIDENTE": "Incidentes",
         "DOCUMENTO": "Documentos"
       },
       "tipo": {
@@ -1982,7 +1988,8 @@
         "DOC_REVISAR": "Revisar documento",
         "DOC_APROBAR": "Aprobar documento",
         "DOC_REVISION_PERIODICA": "Revisión periódica",
-        "AC_VERIFICAR": "Verificar acción correctiva"
+        "AC_VERIFICAR": "Verificar acción correctiva",
+        "INC_CREAR_QE": "Crear QE del incidente"
       },
       "mostrando": "Mostrando: {{etiqueta}} ({{n}})",
       "quitarFiltro": "Quitar filtro"
@@ -2284,7 +2291,8 @@
     "incidentesSinQeVencidos": {
       "title": "Incidentes sin QE vencidos",
       "empty": "No hay incidentes con el plazo vencido.",
-      "vencidoHace": "Vencido hace {{duracion}}"
+      "vencidoHace": "Vencido hace {{duracion}}",
+      "verTodos": "Ver todos"
     },
     "layout": {
       "zonas": {
@@ -2321,6 +2329,7 @@
         "qeCriticos": "QE críticos activos"
       },
       "altaDireccion": {
+        "incidentesSinQe": "Incidentes sin QE vencidos",
         "qeCriticos": "QE críticos activos",
         "reaperturas": "Reaperturas del período",
         "extensiones": "Extensiones de plazo por aprobar"
@@ -2328,6 +2337,7 @@
       "supervisor": {
         "acVencidas": "AC vencidas de mi área",
         "firmaCierre": "Esperan mi firma de cierre",
+        "incidentesSinQe": "Incidentes sin QE",
         "incidentesRecientes": "Incidentes recientes de mi área (7 días)"
       },
       "auditor": {

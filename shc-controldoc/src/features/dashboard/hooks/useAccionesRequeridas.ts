@@ -8,6 +8,7 @@ import {
   extraerAccionesQE,
   extraerAccionesAC,
   extraerAccionesDocumento,
+  extraerAccionesIncidente,
   ordenarAccionesRequeridas,
 } from '../utils/accionesRequeridas.utils'
 import type { AccionRequerida } from '../types/accionesRequeridas.types'
@@ -32,6 +33,7 @@ export function useAccionesRequeridas(): { items: AccionRequerida[]; isLoading: 
 
     return ordenarAccionesRequeridas([
       ...extraerAccionesQE(qes, user),
+      ...extraerAccionesIncidente(incidentes, user),
       ...extraerAccionesAC(qes, ncs, incidentes, user),
       ...extraerAccionesDocumento(documentos, user),
     ])

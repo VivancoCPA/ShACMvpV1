@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Eye, Trash2, RotateCcw, X, AlertTriangle } from 'lucide-react'
 import { useIncidentList } from '../hooks/useIncidentList'
+import { INCIDENT_SIN_QE_FILTROS, parseIncidentSinQeFiltro } from '../utils/incidentSinQeFiltro'
 import { useDeleteIncident, useRestoreIncident } from '../hooks/useIncidents'
 import { getIncidentPermissions } from '../utils/incidentPermissions'
 import { useAuthStore } from '../../../stores/authStore'
@@ -54,6 +55,7 @@ const FILTER_PARAMS = [
   'fechaDesde',
   'fechaHasta',
   'showDeleted',
+  'sinQe',
   'page',
 ]
 
@@ -277,6 +279,8 @@ export function IncidentList() {
   const searchParam = searchParams.get('search')
   if (searchParam) activeChips.push({ key: 'search', label: `"${searchParam}"` })
   if (searchParams.get('showDeleted') === 'true') activeChips.push({ key: 'showDeleted', label: t('filters.mostrarEliminados') })
+  const sinQeParam = parseIncidentSinQeFiltro(searchParams.get('sinQe'))
+  if (sinQeParam) activeChips.push({ key: 'sinQe', label: t(`filters.sinQe.${sinQeParam}`) })
 
   return (
     <div>
@@ -353,6 +357,26 @@ export function IncidentList() {
             {SEVERIDAD_VALUES.map((v) => (
               <option key={v} value={v}>
                 {v}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* QE (incidentes-sin-qe-supervisor-area D10) */}
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-muted dark:text-on-dark-soft" htmlFor="inc-sin-qe">
+            {t('filters.sinQeLabel')}
+          </label>
+          <select
+            id="inc-sin-qe"
+            className={`${selectBase} w-40`}
+            value={sinQeParam ?? ''}
+            onChange={(e) => setParam('sinQe', e.target.value)}
+          >
+            <option value="">{t('filters.todos')}</option>
+            {INCIDENT_SIN_QE_FILTROS.map((v) => (
+              <option key={v} value={v}>
+                {t(`filters.sinQe.${v}`)}
               </option>
             ))}
           </select>
